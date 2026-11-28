@@ -15,17 +15,15 @@
 #include "utils/func.h"
 #include "injector/injector.hpp"
 
-#include "Characters/CharacterInfo.h"
-#include "Characters/Bittenbinder.h"
-#include "Characters/BushNinja.h"
-#include "Characters/Chief.h"
-#include "Characters/Leech.h"
-#include "Characters/Micay.h"
-#include "Characters/Shaman.h"
-#include "Characters/Spinja.h"
-#include "MoreMath.h"
-
-#include "PlayAsAnyone.h"
+#include "gizmod/character/CharacterInfo.h"
+#include "gizmod/character/Bittenbinder.h"
+#include "gizmod/character/BushNinja.h"
+#include "gizmod/character/Chief.h"
+#include "gizmod/character/Leech.h"
+#include "gizmod/character/Micay.h"
+#include "gizmod/character/Shaman.h"
+#include "gizmod/character/Spinja.h"
+#include "gizmod/character/MoreMath.h"
 
 #include <map>
 
@@ -106,37 +104,7 @@ static void __stdcall _EAnimController_ComputeModelPose_Custom( EAnimController*
 
 	// Harry to character mapping.
 	if ( owner == Gizmod::getHarry() ) {
-		Transform* origPose = (Transform*) malloc( NUM_HARRY_BONES * sizeof(Transform) );
-		Matrix4f*  origModelPose = (Matrix4f*) malloc( NUM_HARRY_BONES * sizeof(Matrix4f) );
-		Transform* buf = (Transform*) 0x917940;
-		const int* map = playerDisguise->m_bonesMap;
-
-		EAnimController_ComputeModelPose( self, root );
-
-		memcpy( origPose, buf, NUM_HARRY_BONES * sizeof(Transform) );
-		memcpy( origModelPose, self->m_pose, NUM_HARRY_BONES * sizeof(Matrix4f) );
-
-		for ( int i = 0; i < playerDisguise->m_numBones; i++ ) {
-			int mappedID = map[i];
-			if (mappedID == -1) {
-				IdentityTransform( &buf[i] );
-			}
-			else {
-				memcpy( &buf[i], &origPose[mappedID], sizeof(Transform) );
-			}
-		}
-
-		playerDisguise->postProcessPose( buf, origPose );
-
-		ERCharacter* originalCharacter = self->m_characterResource;
-		self->m_characterResource = myCharacter;
-		EAnimController_ComputeModelPose( self, root );
-		self->m_characterResource = originalCharacter;
-
-		self->m_pose[71] = origModelPose[71];
-
-		free( origPose );
-		free( origModelPose );
+		playerDisguise->computeHarryPose( self, root, myCharacter );
 	}
 
 	// Character to Harry mapping.
@@ -194,6 +162,13 @@ GET_METHOD( 0x60F770, void, EICharacter_SetModel, EICharacter*, uint32_t );
 GET_METHOD( 0x4B42E0, void, EIHarry_Render, EIHarry*, void*, uint32_t );
 static void __stdcall _EIHarry_Render_Custom( EIHarry* self, void* renderPtr, uint32_t flags )
 {
+	// Compute the pose with Harry's skeleton first, so it can be retargeted.
+	CharacterInfo::poseWithOwnSkeleton( self );
+
+	if ( self->m_model && myCharacter ) {
+		CharacterInfo::fixModel( self->m_model, myCharacter );
+	}
+
 	ERCharacter* originalCharacter = self->m_animController.m_characterResource;
 	self->m_animController.m_characterResource = myCharacter;
 
@@ -202,6 +177,21 @@ static void __stdcall _EIHarry_Render_Custom( EIHarry* self, void* renderPtr, ui
 	self->m_animController.m_characterResource = originalCharacter;
 }
 MAKE_THISCALL_WRAPPER( EIHarry_Render_Custom, _EIHarry_Render_Custom );
+
+
+// Harry's shadow is drawn with his own model, which doesn't match the character's skeleton.
+// Draw the character's model instead.
+GET_METHOD( 0x61E150, void, EAnimController_DrawSkinned, EAnimController*, void*, void*, Matrix4f*, uint32_t );
+static void __stdcall _ShadowCaster_Custom( EAnimController* self, void* context, void* model, Matrix4f* root, uint32_t flags )
+{
+	EIHarry* harry = Gizmod::getHarry();
+	if ( harry && self == &harry->m_animController && harry->m_model ) {
+		model = harry->m_model;
+	}
+
+	EAnimController_DrawSkinned( self, context, model, root, flags );
+}
+MAKE_THISCALL_WRAPPER( ShadowCaster_Custom, _ShadowCaster_Custom );
 
 
 GET_METHOD( 0x41C6A0, void, EIBeast_Render, EIBeast*, void*, uint32_t );
@@ -226,7 +216,7 @@ static void __stdcall _EICharacter_Init_Custom( EICharacter* self )
 	if ( !harryCharacter ) {
 		void* archiveCharacters = (void*) 0x91EB78;
 
-		myCharacter    = (ERCharacter*) LoadAsset( archiveCharacters, playerDisguise->m_characterCRC, 0, 0 );
+		myCharacter    = playerDisguise->loadCharacter();
 		harryCharacter = (ERCharacter*) LoadAsset( archiveCharacters, 0x780BF795, 0, 0 );
 	}
 
@@ -352,6 +342,9 @@ public:
 
 			// Superclass Harry render.
 			injector::WriteMemory( 0x87D334, EIHarry_Render_Custom );
+
+			// Harry's shadow.
+			injector::MakeCALL( 0x57FE33, ShadowCaster_Custom );
 
 			// Superclass beast render.
 			for ( const auto& pair : beastDisguises ) {
