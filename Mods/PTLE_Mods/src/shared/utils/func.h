@@ -17,10 +17,10 @@
 // a regular stack parameter.
 // TODO : This trick requires a register to be clobbered. Make it work with direct ESP manip or
 // find a different way.
+// Note : Now done with ESP. Clobbering EDI crashed optimized (Release) mods that kept a pointer in it.
 #define MAKE_THISCALL_WRAPPER( funcName, funcPtr ) \
 	static __declspec(naked) void funcName() { \
-		__asm pop edi \
-		__asm push ecx \
-		__asm push edi \
+		__asm push dword ptr [esp] \
+		__asm mov dword ptr [esp + 4], ecx \
 		__asm jmp dword ptr funcPtr \
 	}
