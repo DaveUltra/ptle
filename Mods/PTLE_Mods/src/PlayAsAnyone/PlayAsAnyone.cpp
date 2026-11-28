@@ -162,6 +162,13 @@ GET_METHOD( 0x60F770, void, EICharacter_SetModel, EICharacter*, uint32_t );
 GET_METHOD( 0x4B42E0, void, EIHarry_Render, EIHarry*, void*, uint32_t );
 static void __stdcall _EIHarry_Render_Custom( EIHarry* self, void* renderPtr, uint32_t flags )
 {
+	// Compute the pose with Harry's skeleton first, so it can be retargeted.
+	CharacterInfo::poseWithOwnSkeleton( self );
+
+	if ( self->m_model && myCharacter ) {
+		CharacterInfo::fixModel( self->m_model, myCharacter );
+	}
+
 	ERCharacter* originalCharacter = self->m_animController.m_characterResource;
 	self->m_animController.m_characterResource = myCharacter;
 
@@ -170,6 +177,21 @@ static void __stdcall _EIHarry_Render_Custom( EIHarry* self, void* renderPtr, ui
 	self->m_animController.m_characterResource = originalCharacter;
 }
 MAKE_THISCALL_WRAPPER( EIHarry_Render_Custom, _EIHarry_Render_Custom );
+
+
+// Harry's shadow is drawn with his own model, which doesn't match the character's skeleton.
+// Draw the character's model instead.
+GET_METHOD( 0x61E150, void, EAnimController_DrawSkinned, EAnimController*, void*, void*, Matrix4f*, uint32_t );
+static void __stdcall _ShadowCaster_Custom( EAnimController* self, void* context, void* model, Matrix4f* root, uint32_t flags )
+{
+	EIHarry* harry = Gizmod::getHarry();
+	if ( harry && self == &harry->m_animController && harry->m_model ) {
+		model = harry->m_model;
+	}
+
+	EAnimController_DrawSkinned( self, context, model, root, flags );
+}
+MAKE_THISCALL_WRAPPER( ShadowCaster_Custom, _ShadowCaster_Custom );
 
 
 GET_METHOD( 0x41C6A0, void, EIBeast_Render, EIBeast*, void*, uint32_t );
@@ -320,6 +342,9 @@ public:
 
 			// Superclass Harry render.
 			injector::WriteMemory( 0x87D334, EIHarry_Render_Custom );
+
+			// Harry's shadow.
+			injector::MakeCALL( 0x57FE33, ShadowCaster_Custom );
 
 			// Superclass beast render.
 			for ( const auto& pair : beastDisguises ) {
