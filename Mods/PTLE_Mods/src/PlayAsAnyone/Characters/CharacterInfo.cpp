@@ -66,8 +66,8 @@ void CharacterInfo::retargetPose( Matrix4f* pose, const ERCharacter* character )
 	static float rot[NUM_HARRY_BONES][3][3];
 	static float joint[NUM_HARRY_BONES][3];
 
-	const CharacterBoneInfo* bones = character->m_boneList;
-	int numBones = character->m_numBones;
+	const CharacterBoneInfo* bones = character->m_bones.m_data;
+	int numBones = character->m_bones.m_size;
 	if ( numBones > NUM_HARRY_BONES ) {
 		numBones = NUM_HARRY_BONES;
 	}
@@ -161,8 +161,8 @@ int CharacterInfo::fixModel( void* model, const ERCharacter* character )
 
 	int headID = -1;
 	int pelvisID = -1;
-	for ( int i = 0; i < (int) character->m_numBones; i++ ) {
-		const char* name = character->m_boneList[i].m_name;
+	for ( int i = 0; i < (int) character->m_bones.m_size; i++ ) {
+		const char* name = character->m_bones.m_data[i].m_name;
 		if ( !name ) continue;
 
 		if ( strcmp( name, "Bip01 Head" ) == 0 )   headID = i;

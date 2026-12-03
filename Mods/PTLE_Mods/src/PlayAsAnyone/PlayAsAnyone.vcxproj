@@ -167,6 +167,7 @@
     <ClInclude Include="Characters\Spinja.h" />
     <ClInclude Include="MoreMath.h" />
     <ClInclude Include="PlayAsAnyone.h" />
+    <ClInclude Include="PlayAsAnyoneApi.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
