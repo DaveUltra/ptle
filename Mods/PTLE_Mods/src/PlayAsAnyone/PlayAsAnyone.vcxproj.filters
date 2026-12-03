@@ -25,5 +25,6 @@
     <ClInclude Include="Characters\Spinja.h" />
     <ClInclude Include="Characters\Mole.h" />
     <ClInclude Include="PlayAsAnyone.h" />
+    <ClInclude Include="PlayAsAnyoneApi.h" />
   </ItemGroup>
 </Project>
