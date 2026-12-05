@@ -959,11 +959,13 @@ void FindFiles()
 
 		int ver = Gizmod::checkVersion( plugin );
 		if ( ver == 2 ) {
-			log_printf( "ERROR : Mod \"%s\" was made for a later version of Gizmod. It will not be loaded.\n", plugin->getDisplayName() );
+			std::string ver = plugin->getVersionString();
+			log_printf( "ERROR : Mod \"%s\" was made for a later version of Gizmod (%s). It will not be loaded.\n", plugin->getDisplayName(), ver.c_str() );
 			continue;
 		}
 		if ( ver == -2 ) {
-			log_printf( "ERROR : Mod \"%s\" was made for an earlier version of Gizmod. It will not be loaded.\n", plugin->getDisplayName() );
+			std::string ver = plugin->getVersionString();
+			log_printf( "ERROR : Mod \"%s\" was made for an earlier version of Gizmod (%s). It will not be loaded.\n", plugin->getDisplayName(), ver.c_str() );
 			continue;
 		}
 		if ( ver == -1 ) {
