@@ -18,6 +18,9 @@ extern "C" { extern Gizmod* gizmodInstance; }
 	if ( p->m_versionMajor < VERSION_MAJOR || p->m_versionMinor < VERSION_MINOR ) {
 		return -2;
 	}
+	if ( p->m_versionPatch > VERSION_PATCH ) {
+		return 1;
+	}
 	if ( p->m_versionPatch < VERSION_PATCH ) {
 		return -1;
 	}
