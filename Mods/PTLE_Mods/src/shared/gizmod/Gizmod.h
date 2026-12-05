@@ -21,7 +21,7 @@ public:
 
 	static const uint32_t VERSION_MAJOR = 0;
 	static const uint32_t VERSION_MINOR = 3;
-	static const uint32_t VERSION_PATCH = 0;
+	static const uint32_t VERSION_PATCH = 1;
 
 		/// Returns :
 		/// - +2 if plugin was made for a later version.
