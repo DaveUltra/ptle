@@ -957,22 +957,32 @@ void FindFiles()
 			continue;
 		}
 
-		int ver = Gizmod::checkVersion( plugin );
-		if ( ver == 2 ) {
-			log_printf( "ERROR : Mod \"%s\" was made for a later version of Gizmod. It will not be loaded.\n", plugin->getDisplayName() );
+		// System name must match file name (to avoid duplicates).
+		std::string fileName = getFileNameWithoutExt( path );
+		if ( fileName != plugin->getSystemName() ) {
+			log_printf( "ERROR : Mod \"%s\"'s system name (%s) and file name (%s) do not match.\n", plugin->getDisplayName(), plugin->getSystemName(), fileName.c_str() );
 			continue;
-		}
-		if ( ver == -2 ) {
-			log_printf( "ERROR : Mod \"%s\" was made for an earlier version of Gizmod. It will not be loaded.\n", plugin->getDisplayName() );
-			continue;
-		}
-		if ( ver == -1 ) {
-			log_printf( "WARN : Mod \"%s\" was made for an earlier patch of Gizmod. Some features might not work properly.\n", plugin->getDisplayName() );
 		}
 
-		// Warn if names don't match (might become a requirement).
-		if ( getFileNameWithoutExt(path) != plugin->getSystemName() ) {
-			log_printf( "WARN : Mod \"%s\"'s system name and file name do not match. This might become a requirement in the future.\n", plugin->getDisplayName() );
+		int diff = Gizmod::checkVersion( plugin );
+		switch ( diff )
+		{
+		case 2:
+			log_printf( "ERROR : Mod \"%s\" was made for a later version of Gizmod (%s). It will not be loaded.\n",
+				plugin->getDisplayName(), plugin->getVersionString().c_str() );
+			continue;
+		case -2:
+			log_printf( "ERROR : Mod \"%s\" was made for an earlier version of Gizmod (%s). It will not be loaded.\n",
+				plugin->getDisplayName(), plugin->getVersionString().c_str() );
+			continue;
+		case 1:
+			log_printf( "WARN : Mod \"%s\" was made for a later patch of Gizmod. Some features might not work properly.\n",
+				plugin->getDisplayName() );
+			break;
+		case -1:
+			log_printf( "WARN : Mod \"%s\" was made for an earlier patch of Gizmod. Some features might not work properly.\n",
+				plugin->getDisplayName() );
+			break;
 		}
 
 		log_printf( "[%s] Starting...\n", plugin->getDisplayName() );

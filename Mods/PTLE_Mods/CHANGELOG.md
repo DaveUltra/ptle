@@ -1,5 +1,16 @@
 # Gizmod Changelog
 
+## v0.3.1
+
+Additions :
+
+- If an incompatible mod is present, Gizmod will now show the version the problematic mod was built for.
+- A mod's system now **must** match the file name, minus the extension. This was a warning prior to this patch. Now it is enforced to ensure no conflict.
+
+Fixes :
+
+- `MAKE_THISCALL_WRAPPER` utility clobbered the EDI register, that I initially chose arbitrarily, and turns out, actually matters in Windows's 32-bits ABI, cause its contents are supposed to persist past calls. We now bypass registers entirely.
+
 ## v0.3.0
 
 Additions :
