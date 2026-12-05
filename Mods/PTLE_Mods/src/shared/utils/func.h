@@ -11,14 +11,13 @@
 	static rettype (__thiscall *const name)(__VA_ARGS__) = reinterpret_cast<rettype(__thiscall *)(__VA_ARGS__)>(addr)
 
 
-// Make a custom function compatible with the __thiscall convention.
+// Make a custom __stdcall function compatible with the __thiscall convention.
 // ---
 // The "this" parameter is passed in ECX, which we forward to the custom function as
-// a regular stack parameter.
+// a regular stack parameter, by rebuilding the stack manually.
 #define MAKE_THISCALL_WRAPPER( funcName, funcPtr ) \
 	static __declspec(naked) void funcName() { \
-		__asm pop edi \
-		__asm push ecx \
-		__asm push edi \
+		__asm push dword ptr [esp] \
+		__asm mov dword ptr [esp + 4], ecx \
 		__asm jmp dword ptr funcPtr \
 	}
