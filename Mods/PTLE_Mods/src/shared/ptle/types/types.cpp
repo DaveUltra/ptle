@@ -126,7 +126,7 @@ bool is_type_derived_from( const type_info_t* type, const type_info_t* base )
 		}
 		ptleType = ptleType->m_parent;
 	}
-	while ( ptleType->m_parent != ptleType );
+	while ( ptleType && ptleType->m_parent != ptleType );
 
 	return false;
 }
